@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteo en vivo · Escuelita de Campo</title>
+
+<!-- Fuente amigable -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Tailwind por CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Paleta y tipografía de la marca
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Nunito', 'ui-rounded', 'system-ui', 'sans-serif'] },
+        colors: {
+          forest: '#2f4a2b',
+          olive:  '#6b7c3a',
+          leaf:   '#8aa04b',
+          sand:   '#e6d3a8',
+          earth:  '#b98b57',
+          cream:  '#fbf5e6',
+          gold:   '#e3a82b',
+          peach:  '#f08a3c',
+          bark:   '#4a3420'
+        }
+      }
+    }
+  };
+</script>
+
+<style>
+  body { background: #fbf5e6; font-family: 'Nunito', system-ui, sans-serif; color: #4a3420; }
+
+  /* Fondo con textura suave */
+  .bg-soft {
+    background:
+      radial-gradient(circle at 10% 0%, rgba(138,160,75,.14), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(227,168,43,.16), transparent 40%),
+      #fbf5e6;
+  }
+
+  /* Scroll de la lista */
+  .scroll-soft::-webkit-scrollbar { width: 8px; }
+  .scroll-soft::-webkit-scrollbar-thumb { background: #c9b98a; border-radius: 8px; }
+
+  /* Animaciones */
+  @keyframes pop      { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+  @keyframes slideUp  { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes floaty   { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(4deg); } }
+  @keyframes pulseBtn { 0%,100% { box-shadow: 0 10px 25px rgba(240,138,60,.45); } 50% { box-shadow: 0 10px 40px rgba(240,138,60,.8); } }
+  @keyframes flash    { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  .anim-pop     { animation: pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
+  .anim-slide   { animation: slideUp .6s ease-out both; }
+  .anim-float   { animation: floaty 4s ease-in-out infinite; }
+  .anim-pulse   { animation: pulseBtn 2s ease-in-out infinite; }
+  .anim-flash   { animation: flash .5s ease-in-out 2; }
+
+  /* Escenario del sorteo (pantalla completa) */
+  #stage {
+    background:
+      radial-gradient(circle at 50% 0%, rgba(227,168,43,.35), transparent 55%),
+      linear-gradient(160deg, #2f4a2b 0%, #4c6b34 55%, #6b7c3a 100%);
+  }
+  .name-box { word-break: break-all; line-height: 1.1; }
+
+  /* Casillas de verificación personalizadas */
+  .chk { accent-color: #6b7c3a; width: 1.15rem; height: 1.15rem; }
+</style>
+</head>
+
+<body class="bg-soft min-h-screen">
+
+<!-- ================= ENCABEZADO ================= -->
+<header class="relative overflow-hidden bg-gradient-to-br from-forest via-olive to-leaf text-cream">
+  <span class="absolute left-6 top-6 text-4xl anim-float select-none" aria-hidden="true">☀️</span>
+  <span class="absolute right-8 top-10 text-4xl anim-float select-none" style="animation-delay:.8s" aria-hidden="true">🐴</span>
+  <span class="absolute left-1/4 bottom-10 text-3xl anim-float select-none hidden sm:block" style="animation-delay:1.4s" aria-hidden="true">🌿</span>
+  <span class="absolute right-1/4 bottom-8 text-3xl anim-float select-none hidden sm:block" style="animation-delay:.4s" aria-hidden="true">🏊</span>
+
+  <div class="max-w-5xl mx-auto px-5 pt-10 pb-16 text-center relative">
+    <p class="inline-block bg-cream/15 backdrop-blur px-4 py-1 rounded-full text-sm font-bold tracking-wide mb-3">SORTEO EN VIVO</p>
+    <h1 class="text-4xl sm:text-6xl font-black leading-tight">Escuelita de Campo</h1>
+    <p class="mt-2 text-lg sm:text-2xl font-semibold text-sand">¡Sorteamos una plaza gratuita para la colonia! 🌻</p>
+  </div>
+
+  <!-- Ondas decorativas -->
+  <svg class="absolute bottom-0 left-0 w-full h-10 sm:h-14" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#fbf5e6" d="M0,40 C240,90 480,0 720,30 C960,60 1200,90 1440,35 L1440,80 L0,80 Z"/>
+  </svg>
+</header>
+
+<!-- ================= CONTENIDO PRINCIPAL ================= -->
+<main class="max-w-6xl mx-auto px-4 sm:px-6 -mt-2 pb-16 grid lg:grid-cols-2 gap-6">
+
+  <!-- ---------- COLUMNA IZQUIERDA: CARGA Y LIMPIEZA ---------- -->
+  <section class="bg-white/80 rounded-3xl shadow-lg shadow-earth/20 border border-sand p-5 sm:p-6">
+    <h2 class="text-2xl font-extrabold text-forest flex items-center gap-2">📋 1. Cargá los participantes</h2>
+    <p class="text-sm text-bark/70 mt-1">Pegá los comentarios copiados de Instagram o una lista de nombres (uno por línea o separados por comas).</p>
+
+    <!-- ===== Importar comentarios directamente desde Instagram (Graph API) ===== -->
+    <details id="igPanel" class="mt-4 rounded-2xl border-2 border-sand bg-cream/60 p-4">
+      <summary class="cursor-pointer font-extrabold text-forest select-none">
+        📥 Importar comentarios desde Instagram <span class="font-normal text-bark/60 text-xs">(opcional)</span>
+      </summary>
+
+      <div class="mt-3 grid gap-3 text-sm">
+        <div>
+          <label for="igToken" class="font-bold">Token de acceso</label>
+          <input id="igToken" type="password" autocomplete="off" spellcheck="false"
+            class="mt-1 w-full rounded-xl border-2 border-sand bg-white px-3 py-2 focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30"
+            placeholder="Pegá acá el token (no se guarda en ningún lado)">
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label for="igPost" class="font-bold">Link o ID de la publicación</label>
+            <input id="igPost" type="text" autocomplete="off" spellcheck="false"
+              class="mt-1 w-full rounded-xl border-2 border-sand bg-white px-3 py-2 focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30"
+              placeholder="https://www.instagram.com/p/XXXX/">
+          </div>
+          <div>
+            <label for="igUser" class="font-bold">ID de la cuenta <span class="font-normal text-bark/60">(si pegás link)</span></label>
+            <input id="igUser" type="text" autocomplete="off" spellcheck="false"
+              class="mt-1 w-full rounded-xl border-2 border-sand bg-white px-3 py-2 focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30"
+              placeholder="17841400000000000">
+          </div>
+        </div>
+
+        <div>
+          <label for="igHost" class="font-bold">Tipo de token</label>
+          <select id="igHost"
+            class="mt-1 w-full rounded-xl border-2 border-sand bg-white px-3 py-2 focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30">
+            <option value="graph.facebook.com" selected>Facebook / Graph API Explorer (el más común)</option>
+            <option value="graph.instagram.com">Instagram Login (graph.instagram.com)</option>
+          </select>
+        </div>
+
+        <!-- Filtros opcionales sobre los comentarios importados -->
+        <div class="rounded-xl bg-white/70 border border-sand p-3 grid gap-2">
+          <p class="font-extrabold text-forest">Filtros de requisitos (opcionales)</p>
+          <label class="flex items-center gap-2 cursor-pointer font-semibold">
+            <input id="igReplies" type="checkbox" class="chk"> Incluir respuestas a comentarios
+          </label>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="flex items-center gap-2 cursor-pointer font-semibold">
+              <input id="igMention" type="checkbox" class="chk"> Debe mencionar al menos
+            </label>
+            <input id="igMinMent" type="number" min="1" max="10" value="1"
+              class="w-16 rounded-lg border-2 border-sand bg-white px-2 py-1 font-bold text-center focus:outline-none focus:border-olive">
+            <span class="font-semibold">amigo/s (@)</span>
+          </div>
+          <div>
+            <label for="igKeyword" class="font-semibold">Debe contener alguna de estas palabras <span class="font-normal text-bark/60">(separadas por coma)</span></label>
+            <input id="igKeyword" type="text" autocomplete="off"
+              class="mt-1 w-full rounded-xl border-2 border-sand bg-white px-3 py-2 focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30"
+              placeholder="quiero, participo">
+          </div>
+        </div>
+
+        <button id="igFetch" type="button"
+          class="rounded-xl bg-olive text-cream font-extrabold py-3 hover:bg-forest transition disabled:opacity-50 disabled:cursor-not-allowed">📥 Traer comentarios</button>
+        <p id="igStatus" class="font-semibold min-h-[1.25rem]" role="status"></p>
+
+        <details class="text-xs text-bark/80">
+          <summary class="cursor-pointer font-bold text-earth select-none">¿Cómo consigo el token y el ID de la cuenta?</summary>
+          <ol class="mt-2 list-decimal pl-5 space-y-1">
+            <li>La cuenta de Instagram tiene que ser <b>Business o Creator</b> y estar vinculada a una página de Facebook.</li>
+            <li>Entrá a <b>developers.facebook.com</b>, creá una app (tipo Empresa) y abrí el <b>Graph API Explorer</b>.</li>
+            <li>Generá un token de usuario con los permisos <b>instagram_basic</b>, <b>instagram_manage_comments</b>, <b>pages_show_list</b> y <b>pages_read_engagement</b>. Mientras la app esté en modo desarrollo y seas administrador, no hace falta revisión de Meta.</li>
+            <li>Para el ID de la cuenta, consultá <code>me/accounts?fields=instagram_business_account</code> y copiá el <b>id</b> que aparece dentro de <i>instagram_business_account</i>.</li>
+            <li>Pegá el link de la publicación (o su ID numérico) y tocá <b>Traer comentarios</b>.</li>
+          </ol>
+          <p class="mt-2">🎥 Como el sorteo se graba o se transmite, hacé la importación <b>antes</b> de empezar a grabar. El token del Explorer dura poco: generalo justo antes y no lo muestres en pantalla.</p>
+        </details>
+      </div>
+    </details>
+
+    <textarea id="rawInput" rows="9" spellcheck="false"
+      class="mt-4 w-full rounded-2xl border-2 border-sand bg-cream/60 p-4 text-sm focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30 transition"
+      placeholder="@usuario1&#10;@usuario2&#10;@usuario3, @usuario4 ..."></textarea>
+
+    <!-- Herramientas de limpieza -->
+    <div class="mt-4 grid sm:grid-cols-2 gap-3 text-sm font-semibold">
+      <label class="flex items-start gap-2 cursor-pointer">
+        <input id="optTrim" type="checkbox" class="chk mt-0.5" checked>
+        <span>Quitar líneas vacías y espacios extra</span>
+      </label>
+      <label class="flex items-start gap-2 cursor-pointer">
+        <input id="optMentions" type="checkbox" class="chk mt-0.5">
+        <span>Extraer solo los <b>@usuarios</b> del texto</span>
+      </label>
+      <label class="flex items-start gap-2 cursor-pointer sm:col-span-2">
+        <input id="optDedupe" type="checkbox" class="chk mt-0.5" checked>
+        <span>Eliminar duplicados <span class="font-normal text-bark/60">(1 persona = 1 chance)</span></span>
+      </label>
+    </div>
+
+    <div class="mt-4">
+      <label for="excluded" class="text-sm font-bold">Usuarios excluidos <span class="font-normal text-bark/60">(profes, cuentas de la escuelita…)</span></label>
+      <input id="excluded" type="text" autocomplete="off"
+        class="mt-1 w-full rounded-xl border-2 border-sand bg-cream/60 px-4 py-2 text-sm focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30"
+        placeholder="@cuenta1, @cuenta2">
+    </div>
+
+    <button id="btnClear" type="button"
+      class="mt-4 text-sm font-bold text-earth hover:text-peach underline underline-offset-4">Vaciar texto pegado</button>
+  </section>
+
+  <!-- ---------- COLUMNA DERECHA: LISTA + CONFIG + BOTÓN ---------- -->
+  <div class="flex flex-col gap-6">
+
+    <!-- Contador y lista -->
+    <section class="bg-white/80 rounded-3xl shadow-lg shadow-earth/20 border border-sand p-5 sm:p-6">
+      <div class="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <p class="text-sm font-bold text-bark/70">Total de participantes válidos:</p>
+          <p id="counter" class="text-6xl font-black text-olive leading-none">0</p>
+        </div>
+        <div id="chips" class="flex flex-wrap gap-2 text-xs font-bold"></div>
+      </div>
+
+      <details class="mt-4 group" open>
+        <summary class="cursor-pointer font-extrabold text-forest select-none">👥 Ver lista de participantes</summary>
+        <ul id="list" class="scroll-soft mt-3 max-h-64 overflow-y-auto rounded-2xl bg-cream/70 border border-sand divide-y divide-sand/70 text-sm"></ul>
+        <p id="listNote" class="text-xs text-bark/60 mt-2"></p>
+      </details>
+    </section>
+
+    <!-- Configuración -->
+    <section class="bg-white/80 rounded-3xl shadow-lg shadow-earth/20 border border-sand p-5 sm:p-6">
+      <h2 class="text-2xl font-extrabold text-forest">⚙️ 2. Configurá el sorteo</h2>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="numWinners" class="text-sm font-bold">Ganadores titulares</label>
+          <input id="numWinners" type="number" min="1" max="20" value="1"
+            class="mt-1 w-full rounded-xl border-2 border-sand bg-cream/60 px-3 py-2 font-bold focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30">
+        </div>
+        <div>
+          <label for="numSubs" class="text-sm font-bold">Suplentes</label>
+          <input id="numSubs" type="number" min="0" max="20" value="2"
+            class="mt-1 w-full rounded-xl border-2 border-sand bg-cream/60 px-3 py-2 font-bold focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30">
+        </div>
+        <div>
+          <label for="countdown" class="text-sm font-bold">Cuenta regresiva</label>
+          <select id="countdown"
+            class="mt-1 w-full rounded-xl border-2 border-sand bg-cream/60 px-3 py-2 font-bold focus:outline-none focus:border-olive focus:ring-4 focus:ring-leaf/30">
+            <option value="3" selected>3 segundos</option>
+            <option value="5">5 segundos</option>
+            <option value="0">Sin cuenta regresiva</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between gap-3 flex-wrap">
+        <button id="btnMute" type="button"
+          class="rounded-full border-2 border-sand bg-cream px-4 py-2 text-sm font-bold hover:border-olive transition">🔊 Sonido: activado</button>
+        <p id="hint" class="text-sm font-semibold text-peach"></p>
+      </div>
+
+      <button id="btnDraw" type="button"
+        class="anim-pulse mt-5 w-full rounded-2xl bg-gradient-to-r from-gold to-peach py-5 text-2xl sm:text-3xl font-black text-bark shadow-xl transition hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:animate-none">
+        🎉 ¡Sortear Plaza!
+      </button>
+    </section>
+  </div>
+</main>
+
+<footer class="text-center text-sm text-bark/60 pb-8 px-4">
+  Hecho con cariño para la familia de la Escuelita de Campo 🌿🐴
+</footer>
+
+
+<!-- ================= ESCENARIO DEL SORTEO (pantalla completa) ================= -->
+<div id="stage" class="fixed inset-0 z-40 hidden text-cream overflow-y-auto">
+  <button id="stageClose" type="button" aria-label="Cerrar"
+    class="fixed top-4 right-4 z-50 h-11 w-11 rounded-full bg-cream/20 hover:bg-cream/35 text-2xl font-black backdrop-blur transition">✕</button>
+
+  <!-- Fase 1: cuenta regresiva -->
+  <div id="phaseCount" class="hidden min-h-full flex flex-col items-center justify-center text-center px-4">
+    <p class="text-2xl sm:text-4xl font-extrabold text-sand mb-4">¡Preparados! 🐴</p>
+    <div id="countNum" class="text-[9rem] sm:text-[15rem] font-black leading-none text-gold drop-shadow-2xl"></div>
+  </div>
+
+  <!-- Fase 2: ruleta de nombres -->
+  <div id="phaseRoulette" class="hidden min-h-full flex flex-col items-center justify-center text-center px-4">
+    <p class="text-2xl sm:text-4xl font-extrabold text-sand mb-6">Sorteando la plaza… 🌻</p>
+    <div class="w-full max-w-3xl rounded-[2rem] bg-cream text-forest shadow-2xl border-8 border-gold px-6 py-10 sm:py-16">
+      <span id="rouletteName" class="name-box block text-4xl sm:text-7xl font-black"></span>
+    </div>
+  </div>
+
+  <!-- Fase 3: resultados -->
+  <div id="phaseResult" class="hidden min-h-full flex flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-3xl rounded-[2rem] bg-cream text-bark shadow-2xl border-8 border-gold overflow-hidden anim-pop">
+      <div class="bg-gradient-to-r from-gold to-peach text-center py-5 px-4">
+        <p class="text-sm sm:text-base font-extrabold tracking-widest uppercase text-bark/80">Resultado oficial del sorteo</p>
+        <h2 class="text-2xl sm:text-4xl font-black text-bark">Plaza gratuita · Escuelita de Campo</h2>
+      </div>
+
+      <div class="p-5 sm:p-8">
+        <div id="winnersWrap" class="grid gap-4"></div>
+        <div id="subsWrap" class="mt-6 hidden">
+          <h3 class="font-extrabold text-forest text-lg mb-3">🔄 Suplentes (en este orden)</h3>
+          <div id="subsList" class="grid sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Transparencia -->
+        <div class="mt-6 rounded-2xl bg-white border border-sand p-4 text-sm text-center">
+          <p class="font-bold text-forest">📅 Sorteo realizado el</p>
+          <p id="resDate" class="font-extrabold text-base sm:text-lg capitalize"></p>
+          <p id="resMeta" class="text-bark/70 mt-1"></p>
+        </div>
+
+        <div class="mt-6 flex flex-col sm:flex-row gap-3">
+          <button id="btnCopy" type="button" class="flex-1 rounded-xl bg-olive text-cream font-extrabold py-3 hover:bg-forest transition">📋 Copiar resultados</button>
+          <button id="btnBack" type="button" class="flex-1 rounded-xl bg-sand text-bark font-extrabold py-3 hover:bg-earth hover:text-cream transition">↩ Volver a la lista</button>
+          <button id="btnReset" type="button" class="flex-1 rounded-xl bg-white border-2 border-peach text-peach font-extrabold py-3 hover:bg-peach hover:text-white transition">🔁 Nuevo sorteo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Canvas del confeti (por encima de todo, sin bloquear clics) -->
+<canvas id="confetti" class="fixed inset-0 z-[60] pointer-events-none"></canvas>
+
+<!-- Modal de confirmación para reiniciar -->
+<div id="modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/60 px-4">
+  <div class="w-full max-w-md rounded-3xl bg-cream p-6 text-center shadow-2xl anim-pop">
+    <p class="text-4xl">⚠️</p>
+    <h3 class="mt-2 text-2xl font-black text-forest">¿Empezar un nuevo sorteo?</h3>
+    <p class="mt-2 text-sm text-bark/80">Se borrarán la lista de participantes y los resultados actuales. Los usuarios excluidos y la configuración se mantienen.</p>
+    <div class="mt-5 flex gap-3">
+      <button id="modalNo" type="button" class="flex-1 rounded-xl bg-sand py-3 font-extrabold hover:bg-earth hover:text-cream transition">Cancelar</button>
+      <button id="modalYes" type="button" class="flex-1 rounded-xl bg-peach py-3 font-extrabold text-white hover:bg-gold hover:text-bark transition">Sí, borrar todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Aviso flotante -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] hidden rounded-full bg-forest text-cream px-5 py-3 text-sm font-bold shadow-xl"></div>
+
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * UTILIDADES
+   * ===================================================================== */
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /** Entero aleatorio uniforme en [0, max) usando crypto (sin sesgo). */
+  function randInt(max) {
+    if (max <= 1) return 0;
+    if (window.crypto && crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      const limit = Math.floor(0x100000000 / max) * max;
+      do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+      return buf[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  /** Elige `count` elementos distintos al azar (Fisher-Yates parcial). */
+  function pickUnique(arr, count) {
+    const copy = arr.slice();
+    for (let i = 0; i < count; i++) {
+      const j = i + randInt(copy.length - i);
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, count);
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+  }
+
+  /* =====================================================================
+   * ESTADO
+   * ===================================================================== */
+  const state = {
+    participants: [],        // [{ id, name }] ya limpios y filtrados
+    removed: new Set(),      // ids quitados a mano con la "X"
+    muted: false,
+    running: false,          // hay un sorteo en curso
+    token: 0,                // sirve para cancelar un sorteo en curso
+    lastResult: null,        // { date, winners, subs, total }
+    comments: []             // comentarios importados de Instagram [{ username, text }]
+  };
+
+  const MAX_RENDER = 1500;   // tope de filas dibujadas en la lista (rendimiento)
+
+  /* =====================================================================
+   * LIMPIEZA Y PROCESAMIENTO DE LA LISTA
+   * ===================================================================== */
+
+  /** Clave de comparación: minúsculas, sin @ inicial ni espacios. */
+  const keyOf = (s) => s.trim().replace(/^@+/, '').toLowerCase();
+
+  /** Convierte el texto pegado en una lista de "tokens" (nombres crudos). */
+  function tokenize(text) {
+    const trim = $('optTrim').checked;
+    let tokens;
+
+    if ($('optMentions').checked) {
+      // Solo @usuarios (formato de Instagram: letras, números, punto y guion bajo)
+      tokens = (text.match(/@[A-Za-z0-9._]+/g) || []).map((m) => m.replace(/\.+$/, ''));
+    } else {
+      tokens = text.split(/[\n,;]+/);
+    }
+
+    if (trim) {
+      tokens = tokens.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    } else {
+      tokens = tokens.filter((t) => t.length > 0);
+    }
+    return tokens.filter((t) => t.replace(/^@+/, '').length > 0);
+  }
+
+  /** Procesa todo: tokens → excluidos → duplicados → quitados a mano. */
+  function compute() {
+    const tokens = tokenize($('rawInput').value);
+
+    // Usuarios excluidos
+    const excluded = new Set(
+      $('excluded').value.split(/[\s,;]+/).map(keyOf).filter(Boolean)
+    );
+
+    let excludedCount = 0, dupCount = 0;
+    const seen = new Set();
+    const occurrences = {};
+    const dedupe = $('optDedupe').checked;
+    const list = [];
+
+    for (const name of tokens) {
+      const key = keyOf(name);
+      if (excluded.has(key)) { excludedCount++; continue; }
+      if (dedupe) {
+        if (seen.has(key)) { dupCount++; continue; }
+        seen.add(key);
+      }
+      // id único (clave + n.º de aparición) para poder quitar una sola entrada
+      occurrences[key] = (occurrences[key] || 0) + 1;
+      list.push({ id: key + '#' + occurrences[key], name });
+    }
+
+    // Quitados manualmente
+    const final = list.filter((p) => !state.removed.has(p.id));
+    const manualCount = list.length - final.length;
+
+    state.participants = final;
+    return { dupCount, excludedCount, manualCount };
+  }
+
+  /** Dibuja contador, etiquetas, lista y estado del botón. */
+  function update() {
+    const info = compute();
+    const total = state.participants.length;
+
+    $('counter').textContent = total.toLocaleString('es-AR');
+
+    // Etiquetas informativas
+    const chips = $('chips');
+    chips.innerHTML = '';
+    const addChip = (text, cls) => {
+      const s = document.createElement('span');
+      s.className = 'rounded-full px-3 py-1 ' + cls;
+      s.textContent = text;
+      chips.appendChild(s);
+    };
+    if ($('optDedupe').checked && info.dupCount > 0) addChip('🔁 Duplicados filtrados: ' + info.dupCount, 'bg-sand text-bark');
+    if (info.excludedCount > 0) addChip('🚫 Excluidos: ' + info.excludedCount, 'bg-sand text-bark');
+    if (info.manualCount > 0) addChip('✋ Quitados a mano: ' + info.manualCount, 'bg-sand text-bark');
+
+    // Lista
+    const ul = $('list');
+    ul.innerHTML = '';
+    if (total === 0) {
+      const li = document.createElement('li');
+      li.className = 'p-4 text-center text-bark/60';
+      li.textContent = 'Todavía no hay participantes cargados.';
+      ul.appendChild(li);
+    } else {
+      const frag = document.createDocumentFragment();
+      state.participants.slice(0, MAX_RENDER).forEach((p, i) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-3 px-3 py-2';
+
+        const n = document.createElement('span');
+        n.className = 'w-8 text-right text-xs font-bold text-earth';
+        n.textContent = i + 1;
+
+        const name = document.createElement('span');
+        name.className = 'flex-1 font-semibold break-all';
+        name.textContent = p.name;
+
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.dataset.id = p.id;
+        x.setAttribute('aria-label', 'Quitar ' + p.name);
+        x.className = 'h-7 w-7 rounded-full text-peach font-black hover:bg-peach hover:text-white transition';
+        x.textContent = '✕';
+
+        li.append(n, name, x);
+        frag.appendChild(li);
+      });
+      ul.appendChild(frag);
+    }
+    $('listNote').textContent = total > MAX_RENDER
+      ? 'Mostrando los primeros ' + MAX_RENDER + ' de ' + total + ' (todos participan igual).'
+      : '';
+
+    validate();
+  }
+
+  /** Lee un número de un input y lo limita a un rango. */
+  function readNum(id, min, max, fallback) {
+    let v = parseInt($(id).value, 10);
+    if (isNaN(v)) v = fallback;
+    return Math.min(max, Math.max(min, v));
+  }
+
+  /** Habilita/deshabilita el botón según haya suficientes participantes. */
+  function validate() {
+    const w = readNum('numWinners', 1, 20, 1);
+    const s = readNum('numSubs', 0, 20, 0);
+    const total = state.participants.length;
+    const btn = $('btnDraw');
+    const hint = $('hint');
+
+    if (total === 0) {
+      btn.disabled = true; hint.textContent = 'Cargá participantes para empezar.';
+    } else if (w + s > total) {
+      btn.disabled = true; hint.textContent = 'Necesitás al menos ' + (w + s) + ' participantes.';
+    } else {
+      btn.disabled = state.running; hint.textContent = '';
+    }
+  }
+
+  /* =====================================================================
+   * AUDIO (Web Audio API, sin archivos externos)
+   * ===================================================================== */
+  let ac = null;
+  function audio() {
+    if (!ac) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      ac = new Ctx();
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  /** Reproduce una nota simple con envolvente suave. */
+  function tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+    if (state.muted) return;
+    const c = audio(); if (!c) return;
+    const t0 = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+  }
+
+  const sfx = {
+    beep:  () => tone(660, 0.18, 'sine', 0.14),
+    go:    () => tone(990, 0.3, 'sine', 0.16),
+    tick:  () => tone(1100, 0.035, 'square', 0.025),
+    win:   () => {
+      // Fanfarria alegre: arpegio mayor + acorde final
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.35, 'triangle', 0.16, i * 0.13));
+      [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(f, 0.9, 'triangle', 0.09, 0.6));
+    }
+  };
+
+  /* =====================================================================
+   * CONFETI (Canvas ligero)
+   * ===================================================================== */
+  const cv = $('confetti');
+  const cx = cv.getContext('2d');
+  let particles = [], confettiRAF = null, confettiEnd = 0;
+  const COLORS = ['#e3a82b', '#f08a3c', '#8aa04b', '#6b7c3a', '#e6d3a8', '#ffffff', '#b98b57'];
+
+  function sizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = window.innerWidth * dpr;
+    cv.height = window.innerHeight * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', sizeCanvas);
+  sizeCanvas();
+
+  function spawnBurst(n, x) {
+    for (let i = 0; i < n; i++) {
+      particles.push({
+        x: x ?? Math.random() * window.innerWidth,
+        y: -20,
+        vx: (Math.random() - 0.5) * 6,
+        vy: Math.random() * 3 + 2,
+        s: Math.random() * 8 + 6,
+        c: COLORS[(Math.random() * COLORS.length) | 0],
+        r: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        round: Math.random() > 0.65
+      });
+    }
+  }
+
+  function launchConfetti(ms = 6000) {
+    confettiEnd = performance.now() + ms;
+    particles = [];
+    cancelAnimationFrame(confettiRAF);
+    let lastSpawn = 0;
+
+    const frame = (now) => {
+      cx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (now < confettiEnd - 2500 && now - lastSpawn > 120) {
+        spawnBurst(14); lastSpawn = now;
+      }
+      particles.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += p.vr;
+        cx.save();
+        cx.translate(p.x, p.y);
+        cx.rotate(p.r);
+        cx.fillStyle = p.c;
+        if (p.round) { cx.beginPath(); cx.arc(0, 0, p.s / 2, 0, Math.PI * 2); cx.fill(); }
+        else cx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66);
+        cx.restore();
+      });
+      particles = particles.filter((p) => p.y < window.innerHeight + 30);
+      if (now < confettiEnd || particles.length) confettiRAF = requestAnimationFrame(frame);
+      else cx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    };
+    confettiRAF = requestAnimationFrame(frame);
+  }
+
+  function stopConfetti() {
+    cancelAnimationFrame(confettiRAF);
+    particles = [];
+    cx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  /* =====================================================================
+   * ESCENARIO Y SORTEO
+   * ===================================================================== */
+  const phases = ['phaseCount', 'phaseRoulette', 'phaseResult'];
+  function showPhase(id) {
+    phases.forEach((p) => $(p).classList.toggle('hidden', p !== id));
+    // Las fases centradas usan flex; reaplicamos la clase al mostrarlas
+    $(id).classList.add('flex');
+  }
+
+  function openStage() {
+    $('stage').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeStage() {
+    $('stage').classList.add('hidden');
+    document.body.style.overflow = '';
+    stopConfetti();
+  }
+
+  /** Cancela un sorteo en curso (o simplemente cierra el escenario). */
+  function cancelOrClose() {
+    state.token++;
+    state.running = false;
+    closeStage();
+    validate();
+  }
+
+  async function startDraw() {
+    if (state.running) return;
+    const w = readNum('numWinners', 1, 20, 1);
+    const s = readNum('numSubs', 0, 20, 0);
+    const pool = state.participants;
+    if (pool.length === 0 || w + s > pool.length) return validate();
+
+    state.running = true;
+    const my = ++state.token;
+    const alive = () => my === state.token;
+    $('btnDraw').disabled = true;
+
+    audio(); // se crea el contexto de audio dentro del clic del usuario
+
+    // El resultado se decide ANTES de la animación (la ruleta es solo espectáculo)
+    const picks = pickUnique(pool, w + s);
+    const winners = picks.slice(0, w);
+    const subs = picks.slice(w);
+
+    openStage();
+
+    // --- 1) Cuenta regresiva ---
+    const secs = parseInt($('countdown').value, 10);
+    if (secs > 0) {
+      showPhase('phaseCount');
+      for (let n = secs; n > 0; n--) {
+        const el = $('countNum');
+        el.textContent = n;
+        el.classList.remove('anim-pop'); void el.offsetWidth; el.classList.add('anim-pop');
+        sfx.beep();
+        await sleep(1000);
+        if (!alive()) return;
+      }
+      sfx.go();
+    }
+
+    // --- 2) Ruleta rápida que desacelera ---
+    showPhase('phaseRoulette');
+    const nameEl = $('rouletteName');
+    let delay = 45;
+    while (delay < 480) {
+      nameEl.textContent = pool[randInt(pool.length)].name;
+      sfx.tick();
+      await sleep(delay);
+      if (!alive()) return;
+      delay *= 1.09;
+    }
+    nameEl.textContent = winners[0].name;
+    nameEl.classList.remove('anim-flash'); void nameEl.offsetWidth; nameEl.classList.add('anim-flash');
+    sfx.win();
+    await sleep(1100);
+    if (!alive()) return;
+
+    // --- 3) Resultados ---
+    state.lastResult = { date: new Date(), winners, subs, total: pool.length };
+    renderResult(state.lastResult);
+    showPhase('phaseResult');
+    launchConfetti();
+    state.running = false;
+    validate();
+  }
+
+  /** Texto de fecha/hora completo para dar transparencia. */
+  function formatDate(d) {
+    const date = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const time = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    return date + ' · ' + time + ' hs';
+  }
+
+  function renderResult(res) {
+    const wrap = $('winnersWrap');
+    wrap.innerHTML = '';
+    res.winners.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'anim-slide rounded-3xl bg-gradient-to-br from-gold/25 to-peach/25 border-4 border-gold text-center p-6';
+      card.style.animationDelay = (i * 0.25) + 's';
+
+      const tag = document.createElement('p');
+      tag.className = 'font-extrabold text-sm tracking-widest uppercase text-earth';
+      tag.textContent = res.winners.length > 1 ? '🏆 Ganador/a titular ' + (i + 1) : '🏆 Ganador/a';
+
+      const name = document.createElement('p');
+      name.className = 'name-box mt-2 text-4xl sm:text-6xl font-black text-forest';
+      name.textContent = p.name;
+
+      card.append(tag, name);
+      wrap.appendChild(card);
+    });
+
+    const subsWrap = $('subsWrap');
+    const subsList = $('subsList');
+    subsList.innerHTML = '';
+    subsWrap.classList.toggle('hidden', res.subs.length === 0);
+    res.subs.forEach((p, i) => {
+      const card = document.createElement('div');
+      card.className = 'anim-slide rounded-2xl bg-sand/60 border-2 border-sand p-4 text-center';
+      card.style.animationDelay = (0.4 + i * 0.2) + 's';
+
+      const tag = document.createElement('p');
+      tag.className = 'text-xs font-extrabold uppercase tracking-widest text-earth';
+      tag.textContent = 'Suplente ' + (i + 1);
+
+      const name = document.createElement('p');
+      name.className = 'name-box mt-1 text-xl sm:text-2xl font-black text-forest';
+      name.textContent = p.name;
+
+      card.append(tag, name);
+      subsList.appendChild(card);
+    });
+
+    $('resDate').textContent = formatDate(res.date);
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').replace('_', ' ');
+    $('resMeta').textContent = 'Participantes válidos: ' + res.total + (tz ? ' · Zona horaria: ' + tz : '');
+  }
+
+  /* =====================================================================
+   * COPIAR RESULTADOS
+   * ===================================================================== */
+  function buildShareText(res) {
+    const lines = [];
+    lines.push('🎉 SORTEO · Plaza gratuita en la colonia Escuelita de Campo 🐴🌿');
+    lines.push('📅 ' + formatDate(res.date));
+    lines.push('👥 Participantes válidos: ' + res.total);
+    lines.push('');
+    res.winners.forEach((p, i) => {
+      lines.push('🏆 ' + (res.winners.length > 1 ? 'Ganador/a titular ' + (i + 1) : 'Ganador/a') + ': ' + p.name);
+    });
+    if (res.subs.length) {
+      lines.push('');
+      lines.push('🔄 Suplentes (en este orden):');
+      res.subs.forEach((p, i) => lines.push((i + 1) + ') ' + p.name));
+    }
+    lines.push('');
+    lines.push('¡Gracias a todos por participar! ☀️');
+    return lines.join('\n');
+  }
+
+  async function copyResults() {
+    if (!state.lastResult) return;
+    const text = buildShareText(state.lastResult);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('¡Resultados copiados! 📋');
+    } catch (e) {
+      // Plan B para navegadores / archivos locales que bloquean el portapapeles
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+      toast(ok ? '¡Resultados copiados! 📋' : 'No se pudo copiar automáticamente');
+    }
+  }
+
+  /* =====================================================================
+   * REINICIO CON CONFIRMACIÓN
+   * ===================================================================== */
+  function openModal()  { $('modal').classList.remove('hidden'); $('modal').classList.add('flex'); }
+  function closeModal() { $('modal').classList.add('hidden');    $('modal').classList.remove('flex'); }
+
+  function resetAll() {
+    state.token++;
+    state.running = false;
+    state.removed.clear();
+    state.lastResult = null;
+    state.comments = [];
+    setIgStatus('', '');
+    $('rawInput').value = '';
+    closeModal();
+    closeStage();
+    update();
+    toast('Listo para un nuevo sorteo 🌱');
+  }
+
+  /* =====================================================================
+   * EVENTOS
+   * ===================================================================== */
+  ['rawInput', 'excluded'].forEach((id) => $(id).addEventListener('input', update));
+  ['optTrim', 'optMentions', 'optDedupe'].forEach((id) => $(id).addEventListener('change', update));
+  ['numWinners', 'numSubs'].forEach((id) => $(id).addEventListener('input', validate));
+
+  // Quitar un participante con la "X" (delegación de eventos)
+  $('list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    state.removed.add(btn.dataset.id);
+    update();
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    $('rawInput').value = ''; state.removed.clear(); state.comments = [];
+    setIgStatus('', '');
+    update();
+  });
+  $('btnDraw').addEventListener('click', startDraw);
+  $('stageClose').addEventListener('click', cancelOrClose);
+  $('btnBack').addEventListener('click', cancelOrClose);
+  $('btnCopy').addEventListener('click', copyResults);
+  $('btnReset').addEventListener('click', openModal);
+  $('modalNo').addEventListener('click', closeModal);
+  $('modalYes').addEventListener('click', resetAll);
+
+  $('btnMute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    $('btnMute').textContent = state.muted ? '🔇 Sonido: silenciado' : '🔊 Sonido: activado';
+    if (!state.muted) sfx.beep(); // pequeña prueba al reactivar
+  });
+
+  // Esc: cierra el modal o el escenario
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('modal').classList.contains('hidden')) closeModal();
+    else if (!$('stage').classList.contains('hidden')) cancelOrClose();
+  });
+
+  /* =====================================================================
+   * IMPORTAR COMENTARIOS DESDE INSTAGRAM (Graph API)
+   * El token solo vive en este navegador mientras la página está abierta.
+   * ===================================================================== */
+
+  /** Muestra un mensaje de estado en el panel de importación. */
+  function setIgStatus(msg, kind) {
+    const el = $('igStatus');
+    el.textContent = msg;
+    el.className = 'font-semibold min-h-[1.25rem] ' +
+      (kind === 'error' ? 'text-red-700' : kind === 'ok' ? 'text-olive' : 'text-bark/70');
+  }
+
+  /** GET que devuelve JSON y traduce los errores de la API a mensajes claros. */
+  async function graphGet(url) {
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      throw new Error('No se pudo conectar con Instagram. Revisá tu conexión.');
+    }
+    let json;
+    try { json = await res.json(); }
+    catch (e) { throw new Error('Respuesta inesperada de Instagram (HTTP ' + res.status + ').'); }
+    if (json.error) {
+      const code = json.error.code ? ' (código ' + json.error.code + ')' : '';
+      throw new Error((json.error.message || 'Error de la API') + code);
+    }
+    return json;
+  }
+
+  /** Solo seguimos enlaces de paginación que apunten al mismo servidor de la API. */
+  function safeNext(json, host) {
+    const next = json && json.paging && json.paging.next;
+    if (!next) return null;
+    try {
+      const u = new URL(next);
+      return (u.protocol === 'https:' && u.hostname === host) ? next : null;
+    } catch (e) { return null; }
+  }
+
+  /** Busca el ID numérico de una publicación a partir de su código en el link. */
+  async function findMediaId(host, userId, code, token) {
+    let url = 'https://' + host + '/' + encodeURIComponent(userId) +
+      '/media?fields=id,permalink&limit=100&access_token=' + encodeURIComponent(token);
+    for (let page = 0; page < 30 && url; page++) {
+      setIgStatus('Buscando la publicación… (página ' + (page + 1) + ')', '');
+      const json = await graphGet(url);
+      const hit = (json.data || []).find((m) => m.permalink && m.permalink.includes('/' + code));
+      if (hit) return hit.id;
+      url = safeNext(json, host);
+    }
+    throw new Error('No encontré esa publicación en la cuenta. Probá pegando directamente el ID numérico de la publicación.');
+  }
+
+  /** Descarga todos los comentarios (con paginación) de una publicación. */
+  async function fetchAllComments(host, mediaId, token, withReplies) {
+    const fields = withReplies
+      ? 'id,username,text,timestamp,replies{id,username,text}'
+      : 'id,username,text,timestamp';
+    let url = 'https://' + host + '/' + encodeURIComponent(mediaId) +
+      '/comments?fields=' + encodeURIComponent(fields) +
+      '&limit=100&access_token=' + encodeURIComponent(token);
+
+    const out = [];
+    for (let page = 0; page < 300 && url; page++) {
+      const json = await graphGet(url);
+      for (const c of (json.data || [])) {
+        if (c.username) out.push({ username: c.username, text: c.text || '' });
+        if (withReplies && c.replies && Array.isArray(c.replies.data)) {
+          for (const r of c.replies.data) {
+            if (r.username) out.push({ username: r.username, text: r.text || '' });
+          }
+        }
+      }
+      setIgStatus('Trayendo comentarios… ' + out.length, '');
+      url = safeNext(json, host);
+    }
+    return out;
+  }
+
+  /** Aplica los filtros de requisitos y vuelca los @usuarios en el cuadro de texto. */
+  function applyIgFilters() {
+    const needMention = $('igMention').checked;
+    const minMent = readNum('igMinMent', 1, 10, 1);
+    const words = $('igKeyword').value.toLowerCase().split(',').map((w) => w.trim()).filter(Boolean);
+
+    const ok = state.comments.filter((c) => {
+      const text = c.text.toLowerCase();
+      if (words.length && !words.some((w) => text.includes(w))) return false;
+      if (needMention) {
+        // Menciones distintas, sin contar al propio autor del comentario
+        const me = c.username.toLowerCase();
+        const tagged = new Set((text.match(/@[a-z0-9._]+/g) || [])
+          .map((m) => m.slice(1).replace(/\.+$/, ''))
+          .filter((m) => m && m !== me));
+        if (tagged.size < minMent) return false;
+      }
+      return true;
+    });
+
+    $('rawInput').value = ok.map((c) => '@' + c.username).join('\n');
+    state.removed.clear();
+
+    const distinct = new Set(ok.map((c) => c.username.toLowerCase())).size;
+    if (ok.length === 0) {
+      setIgStatus('Se trajeron ' + state.comments.length + ' comentarios, pero ninguno cumple los filtros.', 'error');
+    } else {
+      setIgStatus('✅ ' + state.comments.length + ' comentarios traídos · ' + ok.length +
+        ' cumplen los filtros (' + distinct + ' personas distintas).', 'ok');
+    }
+    update();
+  }
+
+  async function importFromInstagram() {
+    const token = $('igToken').value.trim();
+    const host = $('igHost').value;
+    const post = $('igPost').value.trim();
+    const userId = $('igUser').value.trim();
+
+    if (!token) return setIgStatus('Falta el token de acceso.', 'error');
+    if (!post) return setIgStatus('Falta el link o el ID de la publicación.', 'error');
+
+    const btn = $('igFetch');
+    btn.disabled = true;
+    try {
+      let mediaId;
+      if (/^\d+$/.test(post)) {
+        mediaId = post;
+      } else {
+        const m = post.match(/instagram\.com\/(?:[^\/?#]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/);
+        if (!m) throw new Error('No reconocí el link. Debe ser del estilo instagram.com/p/XXXX/');
+        if (!userId) throw new Error('Con un link necesito también el ID de la cuenta (ver "¿Cómo consigo el token…?").');
+        mediaId = await findMediaId(host, userId, m[1], token);
+      }
+      setIgStatus('Trayendo comentarios…', '');
+      state.comments = await fetchAllComments(host, mediaId, token, $('igReplies').checked);
+      if (state.comments.length === 0) {
+        setIgStatus('La publicación no tiene comentarios (o el token no tiene permiso para verlos).', 'error');
+        return;
+      }
+      applyIgFilters();
+    } catch (e) {
+      setIgStatus('⚠️ ' + e.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  $('igFetch').addEventListener('click', importFromInstagram);
+  // Si cambian los filtros después de importar, se recalcula la lista
+  ['igMention', 'igMinMent', 'igKeyword', 'igReplies'].forEach((id) => {
+    $(id).addEventListener('change', () => {
+      // Cambiar "incluir respuestas" requiere volver a descargar
+      if (id === 'igReplies') {
+        if (state.comments.length) setIgStatus('Cambiaste las respuestas: tocá "Traer comentarios" de nuevo.', '');
+        return;
+      }
+      if (state.comments.length) applyIgFilters();
+    });
+  });
+  $('igKeyword').addEventListener('input', () => { if (state.comments.length) applyIgFilters(); });
+
+  // Estado inicial
+  update();
+})();
+</script>
+</body>
+</html>
